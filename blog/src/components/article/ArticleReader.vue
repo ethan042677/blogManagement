@@ -9,6 +9,7 @@ defineProps<{
   article: ArticleDetail
   content: string
   headings: ArticleHeading[]
+  activeHeadingId: string
 }>()
 </script>
 
@@ -29,7 +30,7 @@ defineProps<{
 
     <div class="reader-layout">
       <ArticleBody :content="content" />
-      <ArticleToc :headings="headings" />
+      <ArticleToc :headings="headings" :active-heading-id="activeHeadingId" />
     </div>
   </div>
 </template>

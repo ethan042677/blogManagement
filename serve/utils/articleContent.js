@@ -1,5 +1,17 @@
 const Prism = require('prismjs')
-require('prismjs/components/prism-rust')
+const loadLanguages = require('prismjs/components/')
+// 与编辑器可选语言保持一致；只加载固定集合，不按用户输入动态 require。
+loadLanguages([
+    'rust', 'typescript', 'jsx', 'go', 'php', 'c', 'python', 'java', 'cpp',
+    'csharp', 'visual-basic', 'sql', 'ruby', 'swift', 'bash', 'lua', 'groovy',
+    'markdown', 'json', 'yaml',
+])
+const languageAliases = {
+    js: 'javascript', ts: 'typescript', html: 'markup', xml: 'markup',
+    svg: 'markup', sh: 'bash', shell: 'bash', yml: 'yaml', rs: 'rust',
+    cs: 'csharp', 'c#': 'csharp', 'c++': 'cpp', vb: 'visual-basic',
+    py: 'python', md: 'markdown',
+}
 
 // 文章正文统一存放在 RustFS。这里集中处理对象路径、读写和 Markdown 渲染，
 // 避免控制器、公开接口各自拼接路径，后续调整存储结构时只需要改这一处。
@@ -13,15 +25,13 @@ const {
 
 //高亮逻辑
 function highlightCode(code, language) {
-    const lang = String(language || '').toLowerCase()
-
-    if (lang === 'rust') {
-        const grammar = Prism.languages.rust
-        if (grammar) {
-            return `<pre class="article-code-block"><code class="language-rust">${
-                Prism.highlight(code, grammar, 'rust')
-            }</code></pre>`
-        }
+    const requested = String(language || '').trim().toLowerCase()
+    const lang = Object.hasOwn(languageAliases, requested) ? languageAliases[requested] : requested
+    const grammar = Object.hasOwn(Prism.languages, lang) && Prism.languages[lang]
+    if (grammar && typeof grammar === 'object') {
+        return `<pre class="article-code-block language-${lang}"><code class="language-${lang}">${
+            Prism.highlight(code, grammar, lang)
+        }</code></pre>`
     }
 
     // 返回空字符串，markdown-it 会使用默认的纯文本转义。

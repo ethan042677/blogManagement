@@ -60,6 +60,7 @@ const {
       <ArticleReader
         :article="article"
         :content="renderedContent"
+        :active-heading-id="activeHeadingId"
         :headings="headings"
       />
       <ArticleActions

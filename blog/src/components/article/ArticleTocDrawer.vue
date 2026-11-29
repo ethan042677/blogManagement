@@ -64,6 +64,7 @@ const drawerOpen = computed({
           :href="`#${heading.id}`"
           :class="{
             'is-level-3': heading.level === 3,
+            'is-level-4': heading.level === 4,
             'is-active': activeHeadingId === heading.id,
           }"
           :aria-current="activeHeadingId === heading.id ? 'location' : undefined"
@@ -179,6 +180,7 @@ const drawerOpen = computed({
 
 .reader-toc-links a {
   position: relative;
+  overflow-wrap: anywhere;
   padding: 16px 10px;
   border-bottom: 1px solid var(--line);
   color: var(--ink);
@@ -189,6 +191,12 @@ const drawerOpen = computed({
 
 .reader-toc-links a.is-level-3 {
   padding-left: 30px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.reader-toc-links a.is-level-4 {
+  padding-left: 50px;
   color: var(--muted);
   font-size: 12px;
 }
