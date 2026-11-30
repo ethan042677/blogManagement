@@ -22,7 +22,7 @@
 </template>
 
 <script lang="ts" setup>
-import { onMounted,ref,getCurrentInstance } from 'vue'
+import { getCurrentInstance, ref } from 'vue'
 import { fileApi } from '../../api'
 import type { FileData } from '../../utils/interface'
 import { resolveAssetUrl } from '../../utils/request'
@@ -36,7 +36,7 @@ const emits = defineEmits<{
 }>()
 // 隐藏的文件选择框
 const fileInput = ref<HTMLInputElement>()
-// 本地图片列表
+// 当前新建图库的照片列表
 const photos = ref<FileData[]>([])
 // 当前选中的封面地址
 const cover = ref('')
@@ -47,27 +47,18 @@ const notify = () => {
     emits('coverChange', cover.value)
 }
 
-// 获取图片：
-const fetchPhotos = async () => {
-    try {
-        const data = await fileApi.list({ pageSize: 100, nowPage: 1, categoryId: -1 })
-        photos.value = data.list.filter(isImage)
-        // 默认使用第一张图片作为封面
-        cover.value = photos.value[0]?.url || ''
-        notify()
-    } catch (error) {
-        proxy.$message({ type: 'danger', message: error instanceof Error ? error.message : '获取图片失败' })
-    }
-}
-
-// 上传本地图片：上传成功后重新获取图片列表
+// 将本次上传成功的图片追加到当前图库
 const upload = async (event: Event) => {
     const input = event.target as HTMLInputElement
     const files = Array.from(input.files || [])
     if (!files.length) return;
     try {
-        await fileApi.upload(files)
-        await fetchPhotos()
+        const uploaded = await fileApi.upload(files)
+        photos.value = [...photos.value, ...uploaded.filter(isImage)]
+        if (!cover.value) {
+            cover.value = photos.value[0]?.url || ''
+        }
+        notify()
         proxy.$message({ type: 'primary', message: '图片上传成功' })
     } catch (error) {
         proxy.$message({ type: 'danger', message: error instanceof Error ? error.message : '上传失败' })
@@ -85,17 +76,17 @@ const changeCover = (url:string) => {
 // 删除图片：同时删除数据库记录和本地文件
 const deletePhoto = async (file:FileData) => {
     try {
-        // 数据库记录和本地文件同时删除，成功后重新同步封面
         await fileApi.delete(file.id)
-        await fetchPhotos()
+        photos.value = photos.value.filter((item) => item.id !== file.id)
+        if (cover.value === file.url) {
+            cover.value = photos.value[0]?.url || ''
+        }
+        notify()
         proxy.$message({ type: 'primary', message: '删除成功' })
     } catch (error) {
         proxy.$message({ type: 'danger', message: error instanceof Error ? error.message : '删除失败' })
     }
 }
-
-// 生命周期：页面加载时获取本地图片
-onMounted(fetchPhotos)
 </script>
 
 <style lang="less" scoped>

@@ -90,13 +90,12 @@ onMounted(loadPhotos)
         :to="`/photography/${photo.id}`"
         class="photo-card group block break-inside-avoid overflow-hidden rounded bg-surface no-underline"
       >
-        <div :class="index % 3 === 1 ? 'h-[360px]' : index % 3 === 2 ? 'h-[190px]' : 'h-[250px]'">
-          <ContentImage
-            :src="photo.cover || photo.pictures?.[0]"
-            :alt="photo.title"
-            :tone="index"
-          />
-        </div>
+        <ContentImage
+          :src="photo.cover || photo.pictures?.[0]"
+          :alt="photo.title"
+          :tone="index"
+          variant="photo"
+        />
         <div class="px-4 py-3.5">
           <h2 class="editorial-title text-[18px] transition-colors group-hover:text-cobalt">
             {{ photo.title }}

@@ -7,9 +7,11 @@ const props = withDefaults(defineProps<{
   src?: string | null
   alt: string
   tone?: number
+  variant?: 'cover' | 'photo'
 }>(), {
   src: '',
   tone: 0,
+  variant: 'cover',
 })
 
 const failed = ref(false)
@@ -23,7 +25,12 @@ watch(imageUrl, () => {
 </script>
 
 <template>
-  <div class="media-frame" :class="`media-tone-${Math.abs(tone) % 6}`" role="img" :aria-label="alt">
+  <div
+    class="media-frame"
+    :class="[`media-tone-${Math.abs(tone) % 6}`, { 'media-frame--photo': variant === 'photo' }]"
+    role="img"
+    :aria-label="alt"
+  >
     <img
       v-if="imageUrl && !failed"
       :src="imageUrl"
@@ -48,16 +55,6 @@ watch(imageUrl, () => {
   background: var(--paper-deep);
 }
 
-.media-frame::after {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  content: "";
-  opacity: 0.14;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.9) 0.65px, transparent 0.75px);
-  background-size: 4px 4px;
-}
-
 img {
   width: 100%;
   height: 100%;
@@ -65,10 +62,25 @@ img {
   transition: transform 300ms ease;
 }
 
+.media-frame--photo {
+  height: auto;
+}
+
+.media-frame--photo img {
+  display: block;
+  height: auto;
+  object-fit: contain;
+}
+
 .media-placeholder {
   position: absolute;
   inset: 0;
   overflow: hidden;
+}
+
+.media-frame--photo .media-placeholder {
+  position: relative;
+  aspect-ratio: 4 / 3;
 }
 
 .media-placeholder span {
@@ -141,7 +153,7 @@ img {
     linear-gradient(180deg, #e3d5bd 0 55%, #a98f76 56% 72%, #6f857f 73%);
 }
 
-:global(a:hover) img {
+a:hover .media-frame:not(.media-frame--photo) img {
   transform: scale(1.02);
 }
 

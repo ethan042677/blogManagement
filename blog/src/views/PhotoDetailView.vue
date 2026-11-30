@@ -58,8 +58,8 @@ watch(() => route.params.id, loadPhoto)
       <!-- 图片顺序与后台摄影系列中的数组顺序保持一致 -->
       <div class="photo-series mt-8">
         <figure v-for="(picture, index) in photo.pictures" :key="picture" class="m-0">
-          <div :class="index % 3 === 1 ? 'h-[420px]' : index % 3 === 2 ? 'h-[260px]' : 'h-[340px]'">
-            <ContentImage :src="picture" :alt="`${photo.title} 图片 ${index + 1}`" :tone="index" />
+          <div>
+            <ContentImage :src="picture" :alt="`${photo.title} 图片 ${index + 1}`" :tone="index" variant="photo" />
           </div>
           <figcaption>{{ String(index + 1).padStart(2, '0') }} / {{ String(photo.pictures.length).padStart(2, '0') }}</figcaption>
         </figure>
