@@ -1,13 +1,22 @@
-import { ref, watch, type Ref } from 'vue'
+import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { publicApi } from '../api/public'
 import type { ArticleDetail } from '../types/public'
 import { getVisitorId, hasLikedArticle, markArticleLiked } from '../utils/visitor'
+import ClipboardJS from 'clipboard';
+
 
 // 点赞、分享和评论定位属于读者动作，与文章加载状态分开维护。
 export function useArticleActions(article: Ref<ArticleDetail | null>) {
   const liking = ref(false)
   const liked = ref(false)
+  let shareClipboard: ClipboardJS | null = null
+
+  // 详情页卸载时解绑分享按钮上的监听，避免残留。
+  onBeforeUnmount(() => {
+    shareClipboard?.destroy()
+    shareClipboard = null
+  })
 
   // 文章加载或切换后，按当前文章 ID 恢复按钮状态。
   watch(article, (value) => {
@@ -35,19 +44,22 @@ export function useArticleActions(article: Ref<ArticleDetail | null>) {
     }
   }
 
-  async function shareArticle(): Promise<void> {
-    if (!article.value) return
-    const url = window.location.href
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: article.value.title, url })
-      } else {
-        await navigator.clipboard.writeText(url)
-        ElMessage.success('链接已复制')
-      }
-    } catch {
-      // 用户取消系统分享时不需要额外提示。
-    }
+  // 分享：首次点击时把 ClipboardJS 绑定到按钮本身，之后由它接管点击。
+  function shareArticle(event: MouseEvent): void {
+    if (!article.value || shareClipboard) return
+
+    const trigger = event.currentTarget as HTMLElement
+
+    // text 在每次复制时执行，复制的是当前页面的最新地址。
+    shareClipboard = new ClipboardJS(trigger, {
+      text: () => window.location.href,
+    })
+    shareClipboard.on('success', () => ElMessage.success('链接已复制'))
+    shareClipboard.on('error', () => ElMessage.error('复制失败，请手动复制'))
+
+    // 本次点击早于监听绑定，补一次合成点击让首次点击也能复制；
+    // 合成点击再次进入本函数时会被上面的 shareClipboard 判断拦下。
+    trigger.click()
   }
 
   function scrollToComments(): void {

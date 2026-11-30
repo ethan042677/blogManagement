@@ -26,8 +26,7 @@ defineProps<{
 .toc {
   position: sticky;
   top: 100px;
-  max-height: calc(100vh - 124px);
-  overflow-y: auto;
+  align-self: start;
   padding-top: 8px;
 }
 
@@ -35,7 +34,7 @@ defineProps<{
   display: block;
   margin-bottom: 10px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.12em;
 }
 
@@ -44,15 +43,15 @@ defineProps<{
   padding: 8px 0;
   border-top: 1px solid var(--line);
   color: var(--ink);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   overflow-wrap: anywhere;
   line-height: 1.5;
   text-decoration: none;
 }
 
-.toc a.is-level-3 { padding-left: 14px; font-size: 11px; font-weight: 400; }
-.toc a.is-level-4 { padding-left: 28px; font-size: 11px; font-weight: 400; }
+.toc a.is-level-3 { padding-left: 14px; font-size: 13px; font-weight: 400; }
+.toc a.is-level-4 { padding-left: 28px; font-size: 12px; font-weight: 400; }
 .toc a.is-active { color: var(--blue); font-weight: 700; }
 
 .toc a:hover {

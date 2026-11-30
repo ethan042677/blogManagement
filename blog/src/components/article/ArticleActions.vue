@@ -11,7 +11,7 @@ defineProps<{
 defineEmits<{
   comment: []
   like: []
-  share: []
+  share: [event: MouseEvent]
 }>()
 </script>
 
@@ -23,14 +23,14 @@ defineEmits<{
     <el-button round :icon="ChatDotRound" @click="$emit('comment')">
       评论
     </el-button>
-    <el-button round :icon="Share" @click="$emit('share')">分享</el-button>
+    <el-button round :icon="Share" @click="$emit('share', $event)">分享</el-button>
   </div>
 </template>
 
 <style scoped lang="less">
 .reader-actions {
   width: min(100%, 1000px);
-  margin: 28px auto 0;
+  margin: 28px 0 0;
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }

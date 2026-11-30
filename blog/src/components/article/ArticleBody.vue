@@ -13,7 +13,7 @@ defineProps<{
   min-width: 0;
   color: #343531;
   font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1.9;
   overflow-wrap: anywhere;
 
@@ -26,12 +26,12 @@ defineProps<{
     line-height: 1.45;
     scroll-margin-top: 100px;
   }
-  :deep(h1) { font-size: 32px; }
-  :deep(h2) { font-size: 28px; }
-  :deep(h3) { font-size: 23px; }
-  :deep(h4) { font-size: 19px; }
-  :deep(h5) { font-size: 17px; }
-  :deep(h6) { font-size: 16px; color: #565952; }
+  :deep(h1) { font-size: 36px; }
+  :deep(h2) { font-size: 30px; }
+  :deep(h3) { font-size: 25px; }
+  :deep(h4) { font-size: 21px; }
+  :deep(h5) { font-size: 19px; }
+  :deep(h6) { font-size: 18px; color: #565952; }
   :deep(> :first-child) { margin-top: 0; }
 
   :deep(ul), :deep(ol) { margin: 1em 0; padding-left: 1.6em; }
@@ -71,7 +71,7 @@ defineProps<{
     background: #f4f5f0;
     padding: 18px;
     color: #303b42;
-    font-size: 13px;
+    font-size: 15px;
     line-height: 1.75;
     tab-size: 4;
     white-space: pre;
@@ -93,18 +93,18 @@ defineProps<{
   :deep(pre .token.bold), :deep(pre .token.important) { font-weight: 700; }
   :deep(pre .token.italic) { font-style: italic; }
 
-  :deep(table) { display: block; width: 100%; overflow-x: auto; margin: 1.5em 0; border-collapse: collapse; font-size: 14px; }
+  :deep(table) { display: block; width: 100%; overflow-x: auto; margin: 1.5em 0; border-collapse: collapse; font-size: 16px; }
   :deep(th), :deep(td) { border: 1px solid var(--line); padding: 9px 12px; text-align: left; min-width: 100px; }
   :deep(th) { background: #eeeee8; font-weight: 700; }
 }
 
 @media (max-width: 470px) {
   .article-content {
-    font-size: 15px;
+    font-size: 17px;
     :deep(h1) { font-size: 28px; }
     :deep(h2) { font-size: 25px; }
     :deep(h3) { font-size: 21px; }
-    :deep(pre) { padding: 14px; }
+    :deep(pre) { padding: 14px; font-size: 14px; }
   }
 }
 </style>
