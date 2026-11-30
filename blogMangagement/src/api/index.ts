@@ -116,7 +116,7 @@ export const labelApi = {
 /** 本地文件接口 */
 export const fileApi = {
     // 获取本地文件列表：支持分页和分类筛选
-    list: (params: PageRequest & { categoryId?: number | string }) => unwrap<{
+    list: (params: PageRequest & { categoryId?: number | string; format?: 'pdf' }) => unwrap<{
         count: number
         list: FileData[]
     }>(request.post('/file', params)),

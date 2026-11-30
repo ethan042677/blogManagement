@@ -1,10 +1,9 @@
 <template>
     <div class="files-photo">
         <div class="files-photo-item" :class="{'files-photo-selected':props.data?.selected}">
-            <!-- 图片 -->
-            <yk-image v-if="isImage" :src="photoUrl" width="196px" height="172px":is-lazy="true" fit="contain"></yk-image>
-            <!-- pdf -->
-            <a v-else class="pdf-preview" :href="photoUrl" target="_blank" rel="noreferrer"> </a>
+            <a class="pdf-preview" :href="photoUrl" target="_blank" rel="noreferrer" :aria-label="data?.fileName">
+                <img v-if="coverUrl" :src="coverUrl" :alt="data?.fileName" loading="lazy">
+            </a>
             <yk-space class="files-photo-item-tool" size="s">
                 <!-- 删除按钮 -->
                 <IconDeleteOutline class="files-tool-delete" @click="deletePhoto"/>
@@ -61,9 +60,7 @@ const props = withDefaults(defineProps<FilePhotoProps>(),{
 
 })
 
-const isImage = computed(() => {
-    return props.data?.mimeType?.startsWith('image/')
-})
+const coverUrl = computed(() => resolveAssetUrl(props.data?.variants?.find(item => item.name === 'cover')?.url))
 
 //把后端返回的本地文件地址转换为可访问图片地址
 const photoUrl = computed(()=>{
@@ -104,6 +101,18 @@ const checkPhoto = ()=>{
 </script>
 
 <style lang="less" scoped>
+.pdf-preview {
+    width: 100%;
+    height: 100%;
+    display: block;
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+}
 .files-photo{
     &-item{
         position: relative;

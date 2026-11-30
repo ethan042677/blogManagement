@@ -360,7 +360,9 @@ exports.updateArticle = async (id, value) => {
 exports.getCategoryStats = async (classify) => {
     const type = Number(classify);
     const countModel = type === 2 ? LocalFile : Article;
-    const countWhere = type === 2 ? { status:'ready' } : { classify: type };
+    const countWhere = type === 2
+        ? { status: 'ready', format: 'pdf', ...libraryFileVisibility() }
+        : { classify: type };
     const count = await countModel.count({ where: countWhere });
     const categories = await Category.findAll({
         where: { classify: type },
@@ -446,9 +448,9 @@ exports.getFilesByIds = (fileId) => {
 // 获取文件列表：分页查询并支持分类筛选
 exports.getFilePage = async (data = {}) => {
     const { limit, offset, page } = normalizePage(data.pageSize, data.nowPage);
-    const categoryId = parseCategoryIds(data.categoryId);
-    // -1/未传分类时 parseCategoryIds 返回 undefined，此时只按状态筛选
+    const categoryId = data.categoryId === 'uncategorized' ? null : parseCategoryIds(data.categoryId);
     const where = { status: 'ready', ...libraryFileVisibility() };
+    if (data.format === 'pdf') where.format = 'pdf';
     if (categoryId !== undefined) {
         where.categoryId = categoryId;
     }

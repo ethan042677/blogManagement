@@ -141,6 +141,7 @@ async function confirm() {
         proxy.$message({ type: 'primary', message: '请输入' })
     }
 }
+defineExpose({ getCategory })
 // 生命周期
 onMounted(()=>{
     getCategory()

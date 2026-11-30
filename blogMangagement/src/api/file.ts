@@ -9,6 +9,7 @@ const directUpload = axios.create({
 type UploadTicket = {
     id: number
     url: string
+    coverUrl?: string
     headers: Record<string, string>
 }
 
@@ -59,16 +60,33 @@ export const uploadOne = async (
         throw new Error('文章只允许上传图片')
     }
     //向后端拿通行签名url
+    const mimeType = file.type || (/\.pdf$/i.test(file.name) ? 'application/pdf' : '')
+    let cover: Blob | undefined
+    if (mimeType === 'application/pdf') {
+        try {
+            const { createPdfCover } = await import('../utils/createPdfCover')
+            cover = await createPdfCover(file)
+        } catch (error) {
+            const reason = error instanceof Error && error.name === 'PasswordException'
+                ? 'PDF 需要密码' : '无法生成首页封面'
+            throw new Error(`${file.name}：${reason}`)
+        }
+    }
     const ticket = await unwrap<UploadTicket>(
         request.post('/admin/uploads/presign',{
             fileName:file.name,
-            mimeType:file.type,
+            mimeType,
+            coverSize: cover?.size,
             size:file.size,
             categoryId,
             usage: articleId ? 'article' : 'file',
             articleId,
         })
     )
+    if (cover) {
+        if (!ticket.coverUrl) throw new Error('缺少 PDF 封面上传地址')
+        await directUpload.put(ticket.coverUrl, cover, { headers: { 'Content-Type': 'image/webp' } })
+    }
     //不带JWT拦截的request
     await directUpload.put(ticket.url,file,{
         headers : ticket.headers

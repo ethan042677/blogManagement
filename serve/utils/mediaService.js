@@ -79,6 +79,21 @@ function serializeFile(file){
     return data
 }
 
+const MAX_COVER_BYTES = 2 * 1024 * 1024
+
+function stagingCoverKey(key) {
+    return path.posix.join(path.posix.dirname(key), 'cover.webp')
+}
+
+function storageKeys(file) {
+    const key = file.storageKey
+    if (!key) return []
+    if (key.startsWith('staging/') && file.mimeType === 'application/pdf') {
+        return [key, stagingCoverKey(key)]
+    }
+    return [key]
+}
+
 //生成预签名URL
 async function presignUpload(body) {
     //获取文件名
@@ -106,6 +121,10 @@ async function presignUpload(body) {
             attributes: ['id'],
         })
         if(!article) throw httpError(400,'文章不存在')
+    }
+    if (extension === 'pdf' && (!Number.isSafeInteger(body.coverSize) ||
+        body.coverSize <= 0 || body.coverSize > MAX_COVER_BYTES)) {
+        throw httpError(400, 'PDF 封面大小不合法')
     }
     if(Number.isInteger(categoryId) && categoryId >= 0){
         const category = await Category.findByPk(categoryId)
@@ -144,6 +163,9 @@ async function presignUpload(body) {
             id: file.id,
             method: 'PUT',
             url: uploadUrl,
+            ...(extension === 'pdf' && { coverUrl: await createPresignedPut({
+                key: stagingCoverKey(storageKey), mimeType: 'image/webp', size: body.coverSize,
+            }) }),
             headers: { 'Content-Type': mimeType },
             expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
         }
@@ -195,7 +217,7 @@ async function confirmUpload (id){
         file.errorMessage = '文件大小与声明不一致'
         file.updatedAt = new Date()
         await file.save()//写入数据库
-        await deleteObject(file.storageKey)
+        await Promise.all(storageKeys(file).map(deleteObject))
         throw httpError(400,file.errorMessage)
     }
     //文件扩展名校验
@@ -205,7 +227,7 @@ async function confirmUpload (id){
         file.errorMessage = '文件扩展与声明不一致'
         file.updatedAt = new Date()
         await file.save()//写入数据库
-        await deleteObject(file.storageKey)
+        await Promise.all(storageKeys(file).map(deleteObject))
         throw httpError(400,file.errorMessage)
     }
     // ？处理并发抢占文件处理权
@@ -240,29 +262,45 @@ async function getUploadStatus(id) {
     }
 }
 //处理PDF
-async function savePdf(file,buffer) {
+async function savePdf(file, buffer, createdKeys) {
     // 文章作用域在预签名阶段已经拒绝 PDF；这里再检查一次，防止旧签名或异常请求绕过。
     if(articleIdFromStagingKey(file.storageKey)){
         throw new Error('文章只允许上传图片，不支持 PDF')
     }
     //路径
-    const key = `public/files/${monthPath()}/${file.id}/original.pdf`
+    const directory = `public/files/${monthPath()}/${file.id}`
+    const key = `${directory}/original.pdf`
+    const coverKey = `${directory}/cover.webp`
+    const response = await getObject(stagingCoverKey(file.storageKey))
+    if (!response.ContentLength || response.ContentLength > MAX_COVER_BYTES) {
+        response.Body.destroy()
+        throw new Error('PDF 封面大小不合法')
+    }
+    const cover = await streamToBuffer(response.Body)
+    const { format, width, height } = await sharp(cover).metadata()
+    if (format !== 'webp' || !width || !height || Math.max(width, height) !== 640) {
+        throw new Error('PDF 封面格式或尺寸不合法')
+    }
     // 回写服务端
     const result = await putBuffer({
         key,
         body:buffer,
         contentType:'application/pdf'
     })
+    createdKeys.push(key)
+    await putBuffer({ key: coverKey, body: cover, contentType: 'image/webp' })
+    createdKeys.push(coverKey)
     //修改内存中的file,最后在processFile()中统一处理
     file.url = publicUrl(key)
     file.storageKey = key
     file.format = 'pdf'
     file.mimeType = 'application/pdf'
     file.sizeBytes = buffer.length
-    file.variants = null
+    file.variants = [{
+        name: 'cover', key: coverKey, mimeType: 'image/webp',
+        width, height, sizeBytes: cover.length,
+    }]
     file.etag = result.ETag || null
-    
-    return key
 }
 //图片转webp格式，减小存储开销
 async function saveImage (file,buffer,detectedMime) {
@@ -367,6 +405,7 @@ async function processFile(fileId) {
     const file = await LocalFile.findByPk(fileId)
     if(!file || file.status === 'ready') return ;
     
+    const temporaryKeys = storageKeys(file)
     const stagingKey = file.storageKey//暂存区对象的key，即待处理文件
     const createdKeys = []//回滚清单，以备失败时精准清除
 
@@ -388,8 +427,9 @@ async function processFile(fileId) {
         )
         if(!ALLOWED_MIME.has(detected.mime)) throw new Error('只能上传指定格式的文件')
         //分流转存
+        if (detected.mime !== file.mimeType) throw new Error('文件实际类型与声明不符')
         if(detected.mime === 'application/pdf'){
-            createdKeys.push(await savePdf(file,buffer))
+            await savePdf(file, buffer, createdKeys)
         }else{
             createdKeys.push(...await saveImage(file,buffer,detected.mime))
         }
@@ -399,14 +439,8 @@ async function processFile(fileId) {
         file.updatedAt = new Date()
 
         await file.save()
-        //删除暂存区
-        await deleteObject(stagingKey).catch((err) => {
-            console.error('[processFile] 删 staging 失败', stagingKey, err.message)
-        })
     } catch (error) {
-        //删除暂存
-        await Promise.allSettled(createdKeys.map(key => deleteObject(key)))
-        await deleteObject(stagingKey).catch(()=>{})
+        await Promise.allSettled(createdKeys.map(deleteObject))
         //提交失败
         file.status = 'failed'
         file.errorMessage = String(error.message).slice(0, 1000)
@@ -416,6 +450,10 @@ async function processFile(fileId) {
             console.error('[processFile] 置 failed 保存失败', fileId, err.message)
         })
         throw error
+    } finally {
+        await Promise.all(temporaryKeys.map(key => deleteObject(key).catch(err => {
+            console.error('[processFile] 删 staging 失败', key, err.message)
+        })))
     }
 }
 //.then()立即执行
@@ -459,9 +497,7 @@ async function deleteStoredFiles(files) {
     //待清理集合
     const keys = new Set()
     for(const file of files){
-        if(file.storageKey) {
-            keys.add(file.storageKey)
-        }
+        storageKeys(file).forEach(key => keys.add(key))
         for(const variant of parseVariants(file.variants)){
                 if(variant.key){
                     keys.add(variant.key)

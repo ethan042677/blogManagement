@@ -4,7 +4,7 @@
             ref="fileInput" 
             class="file-input" 
             type="file" multiple 
-            accept="image/jpeg,image/png,image/webp,image/avif,application/pdf,.jpg,.jpeg,.png,.webp,.avif,.pdf"
+            accept=".pdf,application/pdf"
             @change="uploadFiles">
         <!-- 如果有选中照片，则显示 -->
         <div class="files-tool" v-show="selectPhotoId.length > 0">
@@ -69,6 +69,7 @@ import './template.less'
 
 // 拿到 Pinia 中的文件分类
 const categoryStore = useCategoryStore();
+const emit = defineEmits<{ changed: [] }>()
 // 文件列表组件的父组件参数
 const props = withDefaults(defineProps<{
     pageSize?:number,
@@ -105,7 +106,7 @@ const request = {
 // 获取文件列表：查询分页数据并清空上一次的选择状态
 const fetchFileData = async () => {
     try {
-        const data = await fileApi.list(request)
+        const data = await fileApi.list({ ...request, format: 'pdf' })
         // 数量
         count.value = data.count
         // 实际渲染的本地文件信息
@@ -128,8 +129,13 @@ const uploadFiles = async (event: Event) => {
     const selected = Array.from(input.files || [])
     if (!selected.length) return;
     try {
+        const allPdf = selected.every(file => file.type ? file.type === 'application/pdf' : /\.pdf$/i.test(file.name))
+        if (!allPdf) {
+            throw new Error('请选择 PDF 文件')
+        }
         const categoryId = typeof props.categoryId === 'number' ? props.categoryId : -1
         await fileApi.upload(selected, categoryId)
+        emit('changed')
         await fetchFileData()
         proxy.$message({ type: 'primary', message: '上传成功' })
     } catch (error) {
@@ -181,6 +187,7 @@ const deleteFilesByIds = async (ids:number[]) => {
 const deletePhoto = async (id:number|string) => {
     try {
         await deleteFilesByIds([Number(id)])
+        emit('changed')
         await fetchFileData()
         proxy.$message({ type: 'primary', message: '删除成功' })
     } catch (error) {
@@ -192,6 +199,7 @@ const deletePhoto = async (id:number|string) => {
 const changeCategoryId = async (data:{ id:number; categoryId:number }) => {
     try {
         await fileApi.move(data.id, data.categoryId)
+        emit('changed')
         await fetchFileData()
         proxy.$message({ type: 'primary', message: '移动成功' })
     } catch (error) {
@@ -205,6 +213,7 @@ const deletePhotos = async () => {
     if (!selectPhotoId.value.length) return;
     try {
         await deleteFilesByIds(selectPhotoId.value)
+        emit('changed')
         await fetchFileData()
         proxy.$message({ type: 'primary', message: '删除成功' })
     } catch (error) {
@@ -227,6 +236,7 @@ const confirm = async () => {
     if (categorySelectedId.value === undefined || !selectPhotoId.value.length) return
     try {
         await fileApi.move(selectPhotoId.value, Number(categorySelectedId.value))
+        emit('changed')
         await fetchFileData()
         proxy.$message({ type: 'primary', message: '移动成功' })
     } catch (error) {

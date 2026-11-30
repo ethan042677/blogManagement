@@ -1,4 +1,7 @@
 import { defineConfig } from 'vite'
+import { readdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
@@ -7,6 +10,19 @@ import { YikeResolver } from '@yike-design/resolver' // https://vitejs.dev/confi
 export default defineConfig({
   plugins: [
     vue(),
+    {
+      name: 'pdfjs-render-assets',
+      apply: 'build',
+      generateBundle() {
+        const root = dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json'))
+        for (const folder of ['cmaps', 'standard_fonts', 'iccs', 'wasm']) {
+          for (const name of readdirSync(join(root, folder))) {
+            this.emitFile({ type: 'asset', fileName: `pdfjs/${folder}/${name}`,
+              source: readFileSync(join(root, folder, name)) })
+          }
+        }
+      },
+    },
     AutoImport({ resolvers: [YikeResolver] }),
     Components({ resolvers: [YikeResolver] }),
   ],
