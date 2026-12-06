@@ -23,6 +23,9 @@ importers:
       element-plus:
         specifier: ^2.11.8
         version: 2.14.7(vue@3.5.44(typescript@6.0.3))
+      ropt-ts:
+        specifier: 0.3.0
+        version: 0.3.0
       vue:
         specifier: ^3.5.40
         version: 3.5.44(typescript@6.0.3)
@@ -1027,6 +1030,9 @@ packages:
     resolution: {integrity: sha512-6odND+fel5zVw3I4Yc2e69gvguDnX0CAAGiNDZSq4ik5WUcaLrkD2GLuog0XcODbor31hZ5ayEMgVDno+KPV5g==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
+
+  ropt-ts@0.3.0:
+    resolution: {integrity: sha512-jmKP9u7lCag8hbubt5WK1YjXj3/J7ECV6YQncLVAMiCZ3zU1ktUKsVrKG7ktqu9kaWoZ2J59sr2/VgI6uKdBww==}
 
   run-parallel@1.2.0:
     resolution: {integrity: sha512-5l4VyZR86LZ/lDxZTR6jqL8AFE2S0IFLMP26AbjsLVADxHdhB/c0GUsH+y39UfCi3dzz8OlQuPmnaJOMoDHQBA==}
@@ -2131,6 +2137,8 @@ snapshots:
       '@rolldown/binding-openharmony-arm64': 1.2.15
       '@rolldown/binding-win32-arm64-msvc': 1.2.15
       '@rolldown/binding-win32-x64-msvc': 1.2.15
+
+  ropt-ts@0.3.0: {}
 
   run-parallel@1.2.0:
     dependencies:

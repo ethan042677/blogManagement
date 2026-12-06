@@ -25,6 +25,12 @@ pnpm build
 pnpm preview
 ```
 
+## 文章业务
+
+文章列表与详情通过 `src/services/articles.ts` 使用 `ropt-ts` 的 `Result` 表达校验、请求及正文处理结果，Vue 状态分别由 `useArticles` 和 `useArticleDetail` 管理。公共 API、点赞、评论和目录交互沿用原有实现。
+
+列表分页在成功后才推进页码，失败保留已有文章并允许重试；切换筛选、文章或卸载页面后，过期响应不会回写状态。
+
 ## 页面
 
 - `/`：编辑手记式首页，展示作者主张、封面文章和最近写作。
