@@ -501,14 +501,32 @@ exports.deleteFile = async (fileId) => {
 
 /** 日记接口 */
 // 新建日记：图片数组会转换为逗号分隔的字符串
-exports.createDiary = (value) => Diary.create({
-    title: value.title,
-    content: value.content,
-    picture: Array.isArray(value.picture) ? value.picture.join(',') : value.picture,
-    weatherId: Number(value.weatherId ?? value.weather_id ?? 0),
-    mood: Number(value.mood ?? 0),
-    moment: value.moment || new Date().toISOString(),
-});
+exports.createDiary = async (value) => {
+    // 天气 ID 来自 weather 字典，不能用前端数组下标代替，也不能缺省后静默写入 0。
+    // 兼容旧接口的 snake_case 和字符串数字，但拒绝空值、布尔值、数组及小数。
+    const rawWeatherId = value.weatherId ?? value.weather_id;
+    const weatherId = Number(rawWeatherId);
+    if (!['number', 'string'].includes(typeof rawWeatherId)
+        || !Number.isSafeInteger(weatherId) || weatherId <= 0) {
+        const error = new Error('请选择有效天气');
+        error.status = 400;
+        throw error;
+    }
+    if (!(await Weather.findByPk(weatherId))) {
+        const error = new Error('所选天气不存在，请刷新天气列表后重试');
+        error.status = 400;
+        throw error;
+    }
+    // 日记只保存关联 ID；weatherName 由公开读取接口查表生成，避免名称与 ID 相互矛盾。
+    return Diary.create({
+        title: value.title,
+        content: value.content,
+        picture: Array.isArray(value.picture) ? value.picture.join(',') : value.picture,
+        weatherId,
+        mood: Number(value.mood ?? 0),
+        moment: value.moment || new Date().toISOString(),
+    });
+};
 
 // 获取日记列表：支持分页和标题/正文搜索
 exports.getDiaryPage = async (data = {}) => {

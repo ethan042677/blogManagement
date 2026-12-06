@@ -85,7 +85,9 @@ onMounted(() => loadDiaries())
           <h2>{{ diary.title }}</h2>
           <p>{{ diary.content }}</p>
           <div v-if="diary.pictures.length" class="diary-photos" :class="{ single: diary.pictures.length === 1 }">
-            <div v-for="(picture, pictureIndex) in diary.pictures.slice(0, 2)" :key="picture" class="overflow-hidden">
+            <div v-for="(picture, pictureIndex) in diary.pictures.slice(0, 2)" 
+              :key="picture" class="overflow-hidden"
+            >
               <ContentImage :src="picture" :alt="`${diary.title} 图片 ${pictureIndex + 1}`" :tone="index + pictureIndex" />
             </div>
           </div>

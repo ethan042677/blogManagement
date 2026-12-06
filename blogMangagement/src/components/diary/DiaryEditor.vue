@@ -12,14 +12,18 @@
                             <div 
                                 class="diary-editor-form-top-weather" 
                                 v-for="item in weatherList" 
+                                :key="item.id"
+                                :title="item.name"
                                 :class="{selected:diaryFrom.weatherId === item.id}"
                                 @click="selectWeather(item.id)"
                             >
-                                <img :src="item.icon" alt="" style="width: 25px;height: 25px;">
+                                <img v-if="item.icon" :src="item.icon" :alt="item.name" style="width: 25px;height: 25px;">
+                                <span v-else>{{ item.name }}</span>
                             </div>
                         </yk-space>
                     </template>
-                    <img :src="weatherUrl" style="width: 20px;height: 20px;">
+                    <img v-if="selectedWeather?.icon" :src="selectedWeather.icon" :alt="selectedWeather.name" :title="selectedWeather.name" style="width: 20px;height: 20px;">
+                    <span v-else>{{ selectedWeather?.name || '天气未就绪' }}</span>
                 </yk-popover>
             </div>
             <!-- 文本输入域（auto-size：高度自适应） -->
@@ -50,25 +54,26 @@
         <div class="diary-editor-footer">
             <yk-space size="s">
                 <yk-button type="secondary" @click="cancel">取消</yk-button>
-                <yk-button :disabled="submitting" @click="submit">{{ submitting ? '保存中...' : '新建笔记' }}</yk-button>
+                <yk-button :disabled="submitting || !props.weatherReady || !selectedWeather" @click="submit">{{ submitting ? '保存中...' : '新建笔记' }}</yk-button>
             </yk-space>
         </div>
     </div>
 </template>
 
 <script lang="ts" setup>
-import { ref,computed,getCurrentInstance,onBeforeUnmount } from 'vue';
+import { ref,computed,getCurrentInstance,onBeforeUnmount,watch } from 'vue';
 import { weatherList } from '../../utils/weather';
 import { diaryApi, fileApi } from '../../api';
 import { formatDate } from '../../utils/formatDate';
 
 type DiaryForm = {
     title:string,
-    weatherId:number,
+    weatherId:number | null,
     content:string,
 }
-// 日记表单数据
-const diaryFrom = ref<DiaryForm>({title:'',weatherId:0,content:''})
+const props = defineProps<{ weatherReady: boolean }>()
+// 字典加载前没有有效天气，不能再把 0 当作默认晴天提交。
+const diaryFrom = ref<DiaryForm>({title:'',weatherId:null,content:''})
 // 获取组件实例，用于全局消息提示
 const proxy:any = getCurrentInstance()?.proxy
 // 新建成功后通知父组件刷新列表
@@ -80,11 +85,13 @@ const previews = ref<string[]>([])
 // 是否正在提交
 const submitting = ref(false)
 
-// 根据当前天气 id 显示对应图标，找不到时回退到晴天
-const weatherUrl = computed(()=>{
-    const weather = weatherList.find((item) => item.id === diaryFrom.value.weatherId) ?? weatherList[0]
-    return weather.icon
-})
+// 默认仍选择晴天，但使用接口返回的真实 ID；字典中没有晴天时才选第一项。
+const defaultWeatherId = () => (weatherList.value.find((item) => item.name === '晴天') ?? weatherList.value[0])?.id ?? null
+const selectedWeather = computed(() => weatherList.value.find((item) => item.id === diaryFrom.value.weatherId))
+watch(weatherList, () => {
+    // 重新加载字典时保留仍然有效的用户选择；失效的选择才恢复为默认天气。
+    if (!selectedWeather.value) diaryFrom.value.weatherId = defaultWeatherId()
+}, { immediate: true })
 // 选择天气
 const selectWeather = (id:number)=>{
     diaryFrom.value.weatherId = id
@@ -100,7 +107,7 @@ const selectPictures = (event: Event) => {
 
 // 取消编辑：清空表单、文件和预览
 const cancel = () => {
-    diaryFrom.value = { title: '', weatherId: 0, content: '' }
+    diaryFrom.value = { title: '', weatherId: defaultWeatherId(), content: '' }
     selectedFiles.value = []
     previews.value.forEach((url) => URL.revokeObjectURL(url))
     previews.value = []
@@ -108,8 +115,14 @@ const cancel = () => {
 
 // 新建日记：先上传本地图片，再保存日记正文
 const submit = async () => {
+    if (submitting.value) return
     if (!diaryFrom.value.title.trim()) {
         proxy.$message({ type: 'warning', message: '请输入标题' })
+        return
+    }
+    // 按钮禁用之外再做一次校验，确保加载失败或字典更新时不会上传图片后才发现天气无效。
+    if (!props.weatherReady || !selectedWeather.value) {
+        proxy.$message({ type: 'warning', message: '请先加载天气并选择有效天气' })
         return
     }
     // 正在提交

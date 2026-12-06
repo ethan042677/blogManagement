@@ -6,7 +6,8 @@
                     <!-- 标题和天气-->
                     <p class="diary-item-top-title">
                         {{ props.data.title }}
-                        <img :src="weatherUrl" style="width: 20px;height: 20px;"/>
+                        <img v-if="weather?.icon" :src="weather.icon" :alt="weather.name" :title="weather.name" style="width: 20px;height: 20px;"/>
+                        <span v-else>{{ weather?.name || '天气未记录' }}</span>
                     </p>
                     <!-- 时间 -->
                     <yk-text type="third">{{ resultTime }}</yk-text>
@@ -67,12 +68,9 @@ const resultTime = computed(()=>{
     // 只保留年月日时分
     return props.data?.moment.substring(0,16)
 })
-/**获取天气图标 */
-const weatherUrl = computed(()=>{
-    // 精确匹配天气 id，找不到时回退到晴天，保证图标一定有值
-    const weather = weatherList.find((item) => item.id === Number(props.data.weatherId)) ?? weatherList[0]
-    return weather.icon
-})
+/** 按数据库真实 ID 回显天气，与编辑器使用同一份字典。 */
+const weather = computed(() => weatherList.value.find((item) => item.id === Number(props.data.weatherId)))
+// 找不到历史 ID 时明确显示“天气未记录”，不再用晴天图标掩盖数据异常。
 
 /**删除气泡框 */
 const proxy: any = getCurrentInstance()?.proxy
