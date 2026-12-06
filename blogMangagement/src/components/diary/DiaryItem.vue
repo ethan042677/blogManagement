@@ -7,7 +7,7 @@
                     <p class="diary-item-top-title">
                         {{ props.data.title }}
                         <img v-if="weather?.icon" :src="weather.icon" :alt="weather.name" :title="weather.name" style="width: 20px;height: 20px;"/>
-                        <span v-else>{{ weather?.name || '天气未记录' }}</span>
+                        <span v-else>{{ weather?.name}}</span>
                     </p>
                     <!-- 时间 -->
                     <yk-text type="third">{{ resultTime }}</yk-text>
